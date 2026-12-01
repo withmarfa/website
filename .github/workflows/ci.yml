@@ -4,7 +4,7 @@
 # it silently drops the gate.
 #
 # A run that Dependabot starts is held: the build is skipped, so it uses no
-# runner, and it is named `Held CI`, so the required `Build and check` stays
+# runner, and no `Build and check` is reported, so the required check stays
 # expected and blocks a merge. To opt a pull request in, start a run yourself
 # with `gh pr ready --undo <n> && gh pr ready <n>`, or push to its branch.
 # Rerunning a held run keeps Dependabot as the actor.

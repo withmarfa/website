@@ -37,7 +37,7 @@ pnpm preview    # build, then serve dist/ and the Worker with Wrangler as Cloudf
 ## Deploying
 
 - **Merging to `main` deploys.** The `CI` workflow's `Build and check` job runs `pnpm run check` and `pnpm run build` on every pull request and push; it is the required check. On `main`, the `Deploy to withmarfa.com` job deploys exactly the files that job built with `wrangler deploy`, then fails unless withmarfa.com serves them.
-- A run that Dependabot starts on a pull request is held: the build is skipped and named `Held CI`, so `Build and check` stays expected and blocks the merge. To run it, use `gh pr ready --undo <n> && gh pr ready <n>`, or push to the branch. Rerunning a held run keeps it held, and closing the pull request drops the update. A new job that a pull request can start needs the same condition.
+- A run that Dependabot starts on a pull request is held: the build is skipped, so no `Build and check` is reported and the required check blocks the merge. To run it, use `gh pr ready --undo <n> && gh pr ready <n>`, or push to the branch. Rerunning a held run keeps it held, and closing the pull request drops the update. A new job that a pull request can start needs the same condition.
 - The workflow uses the `CLOUDFLARE_API_TOKEN` secret, a token that can only deploy Workers in the WithMarfa account and manage Worker routes on withmarfa.com, and the `CLOUDFLARE_ACCOUNT_ID` and `POSTHOG_PROJECT_KEY_SITES` variables. Never commit any of them.
 - `withmarfa.com` is the Worker's custom domain (`wrangler.jsonc`). Redirects from `www.withmarfa.com`, `marfa.so` and `www.marfa.so` are zone redirect rules in Cloudflare, not in this repository, because `_redirects` cannot change the host.
 - A build without `PUBLIC_POSTHOG_KEY` sends nothing, which is what a fork or a local build gets.
@@ -62,7 +62,7 @@ pnpm preview    # build, then serve dist/ and the Worker with Wrangler as Cloudf
 Report only a problem you can show: name the page, input or step, and what goes wrong.
 
 - **Untrue about Marfa.** Flag a claim about what Marfa does, where it runs or what it costs that withmarfa/marfa or docs.marfa.so contradicts. Never say Marfa Cloud is free.
-- **Deploy weakened.** Flag a `paths` filter on `ci.yml`, a renamed `Build and check` job (other than `Held CI` on a held Dependabot run), or a deploy that no longer checks the live site.
+- **Deploy weakened.** Flag a `paths` filter on `ci.yml`, a renamed `Build and check` job, or a deploy that no longer checks the live site.
 - **Analytics grown.** Flag an option in `src/lib/analytics.ts` that turns on autocapture, replay, surveys, flags, cookies or storage, or a static import of `posthog-js`.
 - **Policy broken.** Flag an inline script or style, or a new third-party origin, that `public/_headers` does not allow. `vite.build.assetsInlineLimit: 0` in `astro.config.mjs` keeps Astro from inlining small scripts.
 - **Sign-ups exposed.** Flag code that logs an email address, returns one, tells a visitor whether an address is already on the list, or adds a route that reads the list.
