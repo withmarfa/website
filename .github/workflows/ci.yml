@@ -2,13 +2,21 @@
 #
 # The build job's name is the required check in the branch ruleset, so renaming
 # it silently drops the gate.
+#
+# A run that Dependabot starts is held: the build is skipped, so it uses no
+# runner, and it is named `Held CI`, so the required `Build and check` stays
+# expected and blocks a merge. To opt a pull request in, start a run yourself
+# with `gh pr ready --undo <n> && gh pr ready <n>`, or push to its branch.
+# Rerunning a held run keeps Dependabot as the actor.
 name: CI
 
 on:
   push:
     branches: [main]
+  # `ready_for_review` is how a held pull request is opted in.
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 concurrency:
@@ -22,7 +30,8 @@ permissions:
 
 jobs:
   build:
-    name: Build and check
+    name: ${{ github.event_name == 'pull_request' && github.actor == 'dependabot[bot]' && 'Held CI' || 'Build and check' }}
+    if: ${{ !(github.event_name == 'pull_request' && github.actor == 'dependabot[bot]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
