@@ -1,16 +1,132 @@
 ---
-/** The Get Updates card, opened from the footer and the home page. */
+/** The sign-up card, opened from the footer and the home page. */
+import Icon from './Icon.astro';
 import Subscribe from './Subscribe.astro';
 ---
 
-<div id="updates" class="sheet" popover role="dialog" aria-labelledby="updates-title">
-  <p id="updates-title" class="sheet-title">Get Updates</p>
-  <p>Marfa is being built with a small group of early testers. Leave your email to hear when the apps open to everyone.</p>
-  <Subscribe card="updates" />
+<div id="updates" class="sheet updates" popover role="dialog" aria-labelledby="updates-title">
+  <div class="art"><Icon id="updates-icon" size={252} /></div>
+  <div class="words">
+    <div role="status">
+      <p id="updates-title" class="title">Subscribe for updates</p>
+      <p id="updates-line" class="line">We’ll email you when there’s news.</p>
+    </div>
+    <Subscribe id="updates-email" />
+  </div>
+  <button type="button" class="close" popovertarget="updates" popovertargetaction="hide" aria-label="Close">
+    <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"></path></svg>
+  </button>
 </div>
 
+<script>
+  const card = document.getElementById('updates')!;
+
+  card.addEventListener('subscribed', (event) => {
+    event.preventDefault();
+    document.getElementById('updates-title')!.textContent = 'You’re on the list';
+    document.getElementById('updates-line')!.textContent = 'We’ll be in touch.';
+  });
+</script>
+
 <style>
-  .sheet > p:not(.sheet-title) {
-    margin-bottom: 18px;
+  .updates {
+    width: min(580px, calc(100vw - 32px));
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .words {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-sizing: border-box;
+    width: 348px;
+    height: 240px;
+    padding: 30px 0 28px 32px;
+  }
+
+  .updates .title {
+    margin: 0;
+    color: var(--text);
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.012em;
+  }
+
+  .updates .line {
+    margin: 5px 0 0;
+    font-size: 14px;
+  }
+
+  .close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--text) 6%, var(--sheet));
+    color: var(--muted);
+    cursor: pointer;
+    transition: color 0.15s ease;
+  }
+
+  .close:hover {
+    color: var(--text);
+  }
+
+  .close:focus-visible {
+    border-radius: 50%;
+  }
+
+  .close path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+  }
+
+  /* The icon sits in the bottom right corner, cut by the card's edges. */
+  .art :global(svg) {
+    position: absolute;
+    top: calc(100% - 74px);
+    left: calc(100% - 74px);
+    display: block;
+    transform: translate(-50%, -50%);
+  }
+
+  .art :global(g) {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform 0.7s cubic-bezier(0.3, 1.35, 0.45, 1);
+  }
+
+  /* Signing up turns the icon by one color. */
+  .updates:has(form[data-state='done']) .art :global(g) {
+    transform: rotate(60deg);
+  }
+
+  /* Below this the icon would meet the field, so it goes under the words. */
+  @media (max-width: 600px) {
+    .words {
+      gap: 22px;
+      width: auto;
+      max-width: 400px;
+      height: auto;
+      padding: 28px 24px 142px;
+    }
+
+    .art :global(svg) {
+      top: calc(100% - 48px);
+      left: calc(100% - 48px);
+      width: 164px;
+      height: 164px;
+    }
   }
 </style>

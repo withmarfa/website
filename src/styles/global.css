@@ -14,6 +14,7 @@
   /* The card that opens over the page, and the veil behind it. */
   --sheet: #fdfdfc;
   --veil: color-mix(in srgb, #000 20%, transparent);
+  --error: #b5412a;
   --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
 
   /* Type and spacing, smaller on phones (below). */
@@ -45,6 +46,7 @@
     --surface: #242424;
     --sheet: #1a1a1a;
     --veil: color-mix(in srgb, #000 50%, transparent);
+    --error: #ff9a84;
   }
 }
 
