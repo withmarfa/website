@@ -1,64 +1,89 @@
 ---
 /**
  * Signs someone up for updates. Without JavaScript the form posts and the
- * Worker redirects to /subscribed or /subscribe-failed; with it, the result
- * shows in place. The `website` field is left empty by people and filled by
- * bots, which the Worker then ignores.
+ * Worker redirects to /subscribed or /subscribe-failed. With it, an error shows
+ * in place, and a sign-up fires `subscribed`, which the form's card can handle
+ * and cancel; otherwise the visitor goes to /subscribed. The `website` field is
+ * left empty by people and filled by bots, which the Worker then ignores.
  */
 interface Props {
-  /** The card the form sits in, which its Close button hides. */
-  card?: string;
+  /** The email field's id, unique on the page. */
+  id: string;
 }
 
-const { card } = Astro.props;
+const { id } = Astro.props;
 ---
 
 <form class="subscribe" method="post" action="/api/subscribe">
-  <label class="visually-hidden" for={`${card ?? 'page'}-email`}>Email address</label>
-  <input
-    id={`${card ?? 'page'}-email`}
-    name="email"
-    type="email"
-    autocomplete="email"
-    inputmode="email"
-    autocapitalize="off"
-    spellcheck="false"
-    maxlength="254"
-    placeholder="you@example.com"
-    required
-  />
-  <input class="trap" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" />
-  <p class="note" data-status role="status" aria-live="polite">
-    Only news about Marfa. Unsubscribe any time. <a href="/privacy">Privacy</a>
-  </p>
-  <div class="sheet-actions">
-    {
-      card && (
-        <button type="button" class="button plain" popovertarget={card} popovertargetaction="hide" data-close>
-          Close
-        </button>
-      )
-    }
-    <button type="submit" class="button primary">Subscribe</button>
+  <label class="visually-hidden" for={id}>Email address</label>
+  <div class="field">
+    <input
+      id={id}
+      name="email"
+      type="email"
+      autocomplete="email"
+      inputmode="email"
+      autocapitalize="off"
+      spellcheck="false"
+      maxlength="254"
+      placeholder="you@example.com"
+      aria-describedby={`${id}-note`}
+      required
+    />
+    <button type="submit" aria-label="Subscribe">
+      <svg class="arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 6h9M6.8 2.3 10.5 6 6.8 9.7"></path></svg>
+      <svg class="spinner" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.2A4.8 4.8 0 1 1 1.2 6"></path></svg>
+      <svg class="tick" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.4 4.8 9.2 10 3.2"></path></svg>
+    </button>
   </div>
+  <input class="trap" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" />
+  <p id={`${id}-note`} class="note" role="status">Unsubscribe any time. <a href="/privacy">Privacy</a></p>
 </form>
 
 <script>
   const MESSAGES: Record<string, string> = {
+    missing: 'Enter your email address.',
     invalid: 'That doesn’t look like an email address.',
     limited: 'Too many tries. Wait a minute, then try again.',
     error: 'Something went wrong. Try again in a moment.',
   };
 
   for (const form of document.querySelectorAll<HTMLFormElement>('form.subscribe')) {
-    const status = form.querySelector<HTMLElement>('[data-status]')!;
-    const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-    const close = form.querySelector<HTMLButtonElement>('[data-close]');
+    const input = form.querySelector<HTMLInputElement>('input[type="email"]')!;
+    const submit = form.querySelector<HTMLButtonElement>('button')!;
+    const note = form.querySelector<HTMLElement>('.note')!;
+    const smallPrint = [...note.childNodes];
+
+    // The form shows its own message in place of the browser's bubble.
+    form.noValidate = true;
+
+    const reset = () => {
+      delete form.dataset.state;
+      input.removeAttribute('aria-invalid');
+      note.replaceChildren(...smallPrint);
+    };
+
+    const fail = (result: string) => {
+      form.dataset.state = 'failed';
+      input.readOnly = false;
+      if (result === 'missing' || result === 'invalid') input.setAttribute('aria-invalid', 'true');
+      note.textContent = MESSAGES[result] ?? MESSAGES.error;
+      input.focus();
+    };
+
+    input.addEventListener('input', () => {
+      if (form.dataset.state === 'failed') reset();
+    });
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
-      submit.disabled = true;
+      if (form.dataset.state === 'busy' || form.dataset.state === 'done') return;
+      if (!input.checkValidity()) return fail(input.validity.valueMissing ? 'missing' : 'invalid');
+
+      reset();
       form.dataset.state = 'busy';
+      input.readOnly = true;
+      input.blur();
 
       let result = 'error';
       try {
@@ -73,75 +98,160 @@ const { card } = Astro.props;
         result = 'error';
       }
 
-      if (result === 'ok') {
-        form.dataset.state = 'done';
-        status.textContent = 'Thanks. You’ll hear when there’s news.';
-        form.querySelector('input[type="email"]')!.remove();
-        submit.remove();
-        if (close) {
-          close.textContent = 'Done';
-          close.className = 'button primary';
-        }
-        return;
-      }
+      if (result !== 'ok') return fail(result);
 
-      form.dataset.state = 'failed';
-      status.textContent = MESSAGES[result] ?? MESSAGES.error;
-      submit.disabled = false;
+      form.dataset.state = 'done';
+      submit.disabled = true;
+      const unhandled = form.dispatchEvent(new CustomEvent('subscribed', { bubbles: true, cancelable: true }));
+      if (unhandled) location.assign('/subscribed');
     });
   }
 </script>
 
 <style>
-  input[type='email'] {
-    display: block;
-    width: 100%;
+  .subscribe {
+    position: relative;
+    max-width: 400px;
+  }
+
+  .field {
+    display: flex;
+    align-items: center;
     box-sizing: border-box;
-    height: 40px;
-    padding: 0 12px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--surface);
+    height: 38px;
+    padding: 0 5px 0 15px;
+    border-radius: 19px;
+    background: color-mix(in srgb, var(--text) 5%, transparent);
+    box-shadow: inset 0 0 0 1px transparent;
+    transition: box-shadow 0.15s ease;
+  }
+
+  .field:focus-within,
+  .field:has(input:not(:placeholder-shown)) {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 32%, transparent);
+  }
+
+  input[type='email'] {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: none;
     color: var(--text);
     font: inherit;
-    /* iOS Safari zooms into any field smaller than 16px when it gets focus. */
-    font-size: 16px;
-    transition: border-color 0.15s ease;
+    font-size: 14px;
+    text-overflow: ellipsis;
   }
 
   input[type='email']::placeholder {
     color: var(--muted);
+    opacity: 1;
   }
 
-  input[type='email']:focus {
-    border-color: var(--text);
-    outline: none;
+  /* Keeps the browser's autofill color, a square block, out of the round field. */
+  input[type='email']:autofill {
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: var(--text);
+  }
+
+  button {
+    position: relative;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--text) 9%, transparent);
+    color: var(--muted);
+    cursor: pointer;
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
+  }
+
+  button:focus-visible {
+    border-radius: 50%;
+    outline-offset: 2px;
+  }
+
+  input:not(:placeholder-shown) + button {
+    background: var(--text);
+    color: var(--bg);
+  }
+
+  button svg {
+    position: absolute;
+    inset: 0;
+    width: 12px;
+    height: 12px;
+    margin: auto;
+    opacity: 0;
+    transform: scale(0.6);
+    transition:
+      opacity 0.18s ease,
+      transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+
+  button path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  form:not([data-state='busy'], [data-state='done']) .arrow,
+  form[data-state='busy'] .spinner,
+  form[data-state='done'] .tick {
+    opacity: 1;
+    transform: none;
+  }
+
+  form[data-state='busy'] .spinner {
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+
+  form[data-state='busy'] input[type='email'] {
+    color: var(--muted);
+  }
+
+  form[data-state='failed'] .field {
+    box-shadow: inset 0 0 0 1px var(--error);
+  }
+
+  form[data-state='done'] .field {
+    box-shadow: none;
+  }
+
+  form[data-state='done'] button {
+    background: #2e9e4f;
+    color: #fff;
+    cursor: default;
   }
 
   .subscribe .note {
     margin: 10px 0 0;
     color: var(--muted);
-    font-size: 13px;
-    line-height: 1.45;
+    font-size: 12px;
+    line-height: 17px;
   }
 
   .note a {
-    color: var(--muted);
+    color: inherit;
   }
 
-  form[data-state='failed'] .note {
-    color: var(--text);
-  }
-
-  form[data-state='done'] .note {
-    margin-top: 0;
-    color: var(--text);
-    font-size: var(--small-size);
-  }
-
-  /* After signing up, Done is the one action left, on the right. */
-  form[data-state='done'] [data-close] {
-    margin: 0 0 0 auto;
+  .subscribe[data-state='failed'] .note {
+    color: var(--error);
   }
 
   .trap {
@@ -159,5 +269,12 @@ const { card } = Astro.props;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  /* iOS Safari zooms into any field smaller than 16px when it gets focus. */
+  @media (max-width: 600px), (pointer: coarse) {
+    input[type='email'] {
+      font-size: 16px;
+    }
   }
 </style>
