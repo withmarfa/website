@@ -2,41 +2,42 @@
 import Base from '../layouts/Base.astro';
 import Contact from '../components/Contact.astro';
 
-/** What's next. `now` marks the step in progress, shown in bold. */
-const next = [
+/** `now` marks the step in progress, shown in bold. */
+const timeline = [
   { when: 'Early October', what: 'Development builds, open source' },
-  { when: 'Late October', what: 'Marfa 0.1, the first semi-stable release', now: true },
-  { when: 'Early November', what: 'The Mac and iOS apps with early testers' },
-  { when: 'Late November', what: 'Public TestFlight, Marfa Cloud in testing, and the full website' },
+  { when: 'Late October', what: 'The first semi-stable release' },
+  { when: 'Mid November', what: 'The Mac and iOS apps with early testers' },
+  { when: 'Early December', what: 'Marfa Cloud in testing' },
+  { when: 'Late December', what: 'Marfa’s public release, and a public TestFlight', now: true },
 ];
 ---
 
 <Base
   compact
   title="About Marfa"
-  description="Why Marfa exists, how it was rebuilt this year, and what’s next: Marfa 0.1, TestFlight for the Mac and iOS apps, and Marfa Cloud."
+  description="Why Marfa exists, how it was rebuilt in 2026, and the road to its public release."
 >
   <h1>About</h1>
   <p>
     Marfa grew out of a frustration: every time I switched apps, something got left behind. It also draws on work with
-    customer data platforms, where one well-modelled source of data is the whole point.
+    customer data platforms, where one well-modeled source of data is the whole point.
   </p>
   <p>
     That matters more now that agents can build an app in an afternoon. Apps come and go; the data underneath should
     last.
   </p>
   <p>
-    Marfa was rebuilt more than once this year. It began as a hosted service that tried to work with everything, which
+    Marfa was rebuilt more than once in 2026. It began as a hosted service that tried to work with everything, which
     pulled it away from what mattered: a sound data model and a server you can rely on. Now you run it yourself, with a
-    Rust core under its command-line tool and native apps. Marfa Cloud will follow as an optional relay for reaching it
-    from anywhere, without holding your data.
+    Rust core under its command-line tool and native apps. Marfa Cloud, now in testing, is an optional relay for
+    reaching it from anywhere, without holding your data.
   </p>
   <p>It’s a personal project, not a business, and it ships when it works. Marfa is free and open source.</p>
 
-  <h2>What’s next</h2>
-  <ol class="next">
+  <h2>Timeline</h2>
+  <ol class="timeline">
     {
-      next.map((step) => (
+      timeline.map((step) => (
         <li class:list={{ now: step.now }} aria-current={step.now ? 'step' : undefined}>
           <span class="when">{step.when}</span>
           <span>{step.what}</span>
@@ -64,7 +65,7 @@ const next = [
 
   /* Rows are padded rather than spaced, and the list pulls up by the same
      amount, so the first row sits where the heading's spacing puts it. */
-  .next {
+  .timeline {
     --row: 5px;
     margin: calc(var(--row) * -1) 0 0;
     padding: 0;
@@ -73,7 +74,7 @@ const next = [
     line-height: 1.5;
   }
 
-  .next li {
+  .timeline li {
     display: grid;
     grid-template-columns: 8.5em minmax(0, 1fr);
     gap: 12px;
@@ -82,10 +83,6 @@ const next = [
 
   .when {
     color: var(--muted);
-  }
-
-  .contact {
-    margin-top: calc(var(--section) - 8px);
   }
 
   .contact {
@@ -103,11 +100,11 @@ const next = [
   }
 
   @media (max-width: 560px) {
-    .next {
+    .timeline {
       --row: 4px;
     }
 
-    .next li {
+    .timeline li {
       grid-template-columns: 7.4em minmax(0, 1fr);
       gap: 10px;
     }
