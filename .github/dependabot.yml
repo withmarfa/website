@@ -9,7 +9,7 @@ updates:
         patterns:
           - "*"
     ignore:
-      # astro check does not support TypeScript 7 yet.
+      # astro check 0.9 admits TypeScript ^5 or ^6. Look again when its peer range admits 7.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
     open-pull-requests-limit: 1
