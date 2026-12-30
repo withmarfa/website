@@ -1,0 +1,15 @@
+allowBuilds:
+  core-js: false
+  esbuild: true
+  sharp: true
+  workerd: true
+
+overrides:
+  # svgo 4.1.0 admits neither a patched css-what nor, through css-select 6, a patched domutils. Remove both when astro takes a svgo that does.
+  css-select: ^7.0.0
+  'svgo>css-what': ^8.1.0
+
+# The skills posthog-js ships for coding agents are not installed.
+permissions:
+  posthog-js:
+    skills: false
