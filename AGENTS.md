@@ -40,6 +40,7 @@ pnpm preview    # build, then serve dist/ and the Worker with Wrangler as Cloudf
 - **`Build and check` is the required check.** Renaming the job drops the gate.
 - **The live check looks for the words "Introducing Marfa" on the home page.** If you change that heading, change `ci.yml` in the same pull request, or the deploy job fails after deploying.
 - **A run that Dependabot starts on a pull request is held:** the build is skipped, so the required check blocks the merge. To run it, use `gh pr ready --undo <n> && gh pr ready <n>`, or push to the branch. A rerun stays held, and closing the pull request drops the update. A new job that a pull request can start needs the same condition.
+- **CodeQL runs on ready pull requests and is not a required check:** wait for it to finish green before merging a code change.
 - The workflow uses the `CLOUDFLARE_API_TOKEN` secret, a token that can only deploy Workers in the WithMarfa account and manage Worker routes on withmarfa.com, and the `CLOUDFLARE_ACCOUNT_ID` and `POSTHOG_PROJECT_KEY_SITES` variables. Never commit any of them.
 - Redirects from `www.withmarfa.com`, `marfa.so` and `www.marfa.so` are zone redirect rules in Cloudflare, not in this repository, because `_redirects` cannot change the host.
 - When the workflow can't deploy, run `pnpm run build && pnpm exec wrangler deploy` from a shell authenticated to the WithMarfa account.
